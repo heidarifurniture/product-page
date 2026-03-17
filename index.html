@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Page Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #f57c00;
+    --orange-dark: #e65100;
+    --bg: #0f0f11;
+    --surface: #1a1a1f;
+    --surface2: #22222a;
+    --border: #2e2e38;
+    --text: #f0f0f5;
+    --muted: #8888a0;
+    --success: #22c55e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 18px; letter-spacing: -0.5px;
+  }
+  .logo-dot {
+    width: 28px; height: 28px;
+    background: var(--orange); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 440px;
+    min-height: calc(100vh - 64px);
+  }
+
+  .form-area {
+    padding: 40px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+
+  .preview-area {
+    padding: 24px;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .section:hover { box-shadow: 0 0 0 1px var(--orange) inset; }
+
+  .section-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .section-title .icon {
+    width: 28px; height: 28px;
+    background: var(--orange); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .section-body { padding: 24px; }
+  .section-toggle { font-size: 12px; color: var(--muted); transition: transform 0.2s; }
+  .section.collapsed .section-body { display: none; }
+  .section.collapsed .section-toggle { transform: rotate(-90deg); }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .toggle { position: relative; width: 48px; height: 26px; cursor: pointer; }
+  .toggle input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--border); border-radius: 99px; transition: background 0.2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--orange); }
+  .toggle-thumb {
+    position: absolute; width: 20px; height: 20px;
+    background: white; border-radius: 50%;
+    top: 3px; left: 3px; transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(22px); }
+
+  .field-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .field-group.single { grid-template-columns: 1fr; }
+  .field-group.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; color: var(--text); font-family: inherit; font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none; width: 100%;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: var(--orange); box-shadow: 0 0 0 3px rgba(245,124,0,0.15);
+  }
+  .field textarea { resize: vertical; min-height: 100px; }
+
+  .img-input-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+  .img-input-row input { flex: 1; }
+  .img-preview-thumb {
+    width: 42px; height: 42px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;
+  }
+  .img-preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: none; }
+
+  .variant-row { display: grid; grid-template-columns: 1fr 140px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .variant-row input {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-family: inherit; font-size: 13px;
+    outline: none; width: 100%; transition: border-color 0.2s;
+  }
+  .variant-row input:focus { border-color: var(--orange); }
+
+  /* TABLE BUILDER */
+  .tbl-controls {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .tbl-controls label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+  .tbl-num {
+    width: 60px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; color: var(--text);
+    font-family: inherit; font-size: 13px; outline: none; text-align: center;
+    transition: border-color 0.2s;
+  }
+  .tbl-num:focus { border-color: var(--orange); }
+
+  #table-grid { overflow-x: auto; margin-top: 8px; }
+  #table-grid table { border-collapse: collapse; width: 100%; }
+  #table-grid th, #table-grid td { border: 1px solid var(--border); padding: 0; }
+  #table-grid input {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-family: inherit; font-size: 13px;
+    padding: 8px 10px; width: 100%; min-width: 90px;
+  }
+  #table-grid th { background: var(--surface2); }
+  #table-grid th input { font-weight: 700; color: var(--orange); background: transparent; }
+  #table-grid tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  .remove-btn {
+    width: 32px; height: 32px;
+    background: transparent; border: 1px solid var(--border); border-radius: 7px;
+    color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .remove-btn:hover { background: #ff4444; border-color: #ff4444; color: white; }
+
+  .btn {
+    padding: 10px 18px; border-radius: 10px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-ghost {
+    background: transparent; border: 1px dashed var(--border); color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--orange); color: var(--orange); background: rgba(245,124,0,0.05); }
+  .btn-primary {
+    background: var(--orange); color: white;
+    font-size: 15px; font-weight: 700; padding: 14px 28px;
+    border-radius: 12px; width: 100%; justify-content: center;
+    box-shadow: 0 4px 20px rgba(245,124,0,0.3);
+  }
+  .btn-primary:hover { background: var(--orange-dark); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-copy {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-size: 12px; padding: 6px 12px; border-radius: 7px;
+  }
+  .btn-copy:hover { border-color: var(--orange); color: var(--orange); }
+
+  .preview-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .code-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  }
+  .code-box pre {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7;
+    color: #cdd6f4; padding: 20px; overflow-x: auto; white-space: pre-wrap;
+    word-break: break-all; max-height: calc(100vh - 200px); overflow-y: auto;
+  }
+  .code-placeholder {
+    padding: 60px 20px; text-align: center; color: var(--muted); font-size: 13px;
+  }
+  .code-placeholder .big-icon { font-size: 48px; margin-bottom: 12px; }
+
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--success); color: white; padding: 12px 20px;
+    border-radius: 10px; font-weight: 600; font-size: 14px;
+    opacity: 0; transform: translateY(10px); transition: all 0.3s;
+    pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .desc-toolbar { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+  .fmt-btn {
+    padding: 5px 10px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 12px; cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .fmt-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  .variant-header {
+    display: grid; grid-template-columns: 1fr 140px 36px; gap: 8px;
+    margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .variant-header span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── TABLET (≤900px) ── */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .preview-area { position: static; height: auto; border-top: 1px solid var(--border); }
+    .form-area { padding: 20px; }
+  }
+
+  /* ── MOBILE (≤600px) ── */
+  @media (max-width: 600px) {
+    .header { padding: 10px 16px; height: auto; min-height: 56px; flex-wrap: wrap; gap: 4px; }
+    .logo { font-size: 15px; }
+    .header > span { font-size: 11px; width: 100%; }
+
+    .form-area { padding: 14px; }
+    .preview-area { padding: 14px; }
+
+    .section { border-radius: 12px; margin-bottom: 14px; }
+    .section-header { padding: 13px 14px; }
+    .section-title { font-size: 12px; }
+    .section-body { padding: 14px; }
+
+    .field input, .field textarea {
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+    .field label { font-size: 11px; }
+    .field textarea { min-height: 120px; }
+
+    .field-group,
+    .field-group.triple,
+    .field-group.single {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .variant-header { display: none; }
+    .variant-row {
+      grid-template-columns: 1fr 100px 36px;
+      gap: 6px;
+    }
+    .variant-row input { font-size: 15px; padding: 10px; }
+
+    .img-input-row { gap: 8px; }
+    .img-input-row input { font-size: 15px; padding: 10px 12px; }
+    .img-preview-thumb { width: 38px; height: 38px; }
+
+    .tbl-controls { gap: 8px; }
+    .tbl-num { width: 56px; font-size: 15px; padding: 10px 8px; }
+    #table-grid input { font-size: 14px; padding: 8px; min-width: 70px; }
+
+    .fmt-btn { padding: 6px 10px; font-size: 12px; }
+
+    .btn { font-size: 13px; padding: 10px 14px; }
+    .btn-primary { font-size: 15px; padding: 15px 20px; }
+    .btn-ghost { padding: 10px 14px; }
+
+    .code-box pre { font-size: 10px; padding: 14px; line-height: 1.6; max-height: 50vh; }
+    .btn-copy { font-size: 12px; padding: 8px 12px; }
+
+    .toast { bottom: 16px; right: 16px; left: 16px; text-align: center; font-size: 13px; }
+    .toggle-label { font-size: 12px; }
+    .remove-btn { width: 36px; height: 36px; font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-dot">⚡</div>
+    Product Code Generator
+  </div>
+  <span style="font-size:12px;color:var(--muted)">Fill the form → Click Generate</span>
+</header>
+
+<div class="layout">
+  <div class="form-area">
+
+    <!-- INFO -->
+    <div class="section" id="sec-info">
+      <div class="section-header" onclick="toggleSection('sec-info')">
+        <div class="section-title"><span class="icon">ℹ️</span> Product Info</div>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="toggle-row">
+          <span class="toggle-label">Status (Active / Inactive)</span>
+          <label class="toggle">
+            <input type="checkbox" id="info-status" checked>
+            <div class="toggle-track"></div><div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="field-group triple">
+          <div class="field"><label>Price</label><input type="text" id="info-price" placeholder="e.g. 5.000"></div>
+          <div class="field"><label>Unit Price</label><input type="text" id="info-unit" placeholder="e.g. Sheet"></div>
+          <div class="field"><label>Discount (%)</label><input type="text" id="info-discount" placeholder="e.g. 10"></div>
+        </div>
+        <div class="field-group single">
+          <div class="field"><label>Weight (Gram)</label><input type="text" id="info-weight" placeholder="e.g. 200"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMAGES -->
+    <div class="section" id="sec-image">
+      <div class="section-header" onclick="toggleSection('sec-image')">
+        <div class="section-title"><span class="icon">🖼️</span> Images</div>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="field" style="margin-bottom:20px">
+          <label>Cover Image URL</label>
+          <div class="img-input-row">
+            <input type="url" id="img-cover" placeholder="https://..." oninput="previewImg(this,'prev-cover')">
+            <div class="img-preview-thumb"><img id="prev-cover" src="" alt=""></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Gallery Images</label>
+          <div id="gallery-list"></div>
+          <button class="btn btn-ghost" onclick="addGalleryRow()" style="margin-top:8px">+ Add Gallery Image</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VARIANTS -->
+    <div class="section" id="sec-variant">
+      <div class="section-header" onclick="toggleSection('sec-variant')">
+        <div class="section-title"><span class="icon">🎨</span> Variants</div>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="toggle-row">
+          <span class="toggle-label">Enable Variants</span>
+          <label class="toggle">
+            <input type="checkbox" id="var-status" checked>
+            <div class="toggle-track"></div><div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="field" style="margin-bottom:20px">
+          <label>Variant Label (e.g. Material / Size / Color)</label>
+          <input type="text" id="var-label" placeholder="e.g. Material">
+        </div>
+        <div class="variant-header">
+          <span>Variant Name</span><span>Price</span><span></span>
+        </div>
+        <div id="variant-list"></div>
+        <button class="btn btn-ghost" onclick="addVariantRow()">+ Add Variant</button>
+      </div>
+    </div>
+
+    <!-- TABLE BUILDER -->
+    <div class="section" id="sec-table">
+      <div class="section-header" onclick="toggleSection('sec-table')">
+        <div class="section-title"><span class="icon">📊</span> Custom Table</div>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Build a custom HTML table. Set columns and rows, fill in your headers and data — it will be included in the generated code automatically.</p>
+        <div class="tbl-controls">
+          <label>Columns</label>
+          <input type="number" class="tbl-num" id="tbl-cols" value="2" min="1" max="10">
+          <label style="margin-left:6px">Rows</label>
+          <input type="number" class="tbl-num" id="tbl-rows" value="2" min="1" max="20">
+          <button class="btn btn-ghost" onclick="buildTableGrid()">↺ Rebuild Grid</button>
+        </div>
+        <div id="table-grid"></div>
+      </div>
+    </div>
+
+    <!-- DESCRIPTION -->
+    <div class="section" id="sec-desc">
+      <div class="section-header" onclick="toggleSection('sec-desc')">
+        <div class="section-title"><span class="icon">📝</span> Description (HTML)</div>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Write your product description. You can use HTML tags like &lt;b&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;br&gt;, &lt;p&gt;, etc.</p>
+        <div class="desc-toolbar">
+          <button class="fmt-btn" onclick="insertTag('b')"><b>B</b></button>
+          <button class="fmt-btn" onclick="insertTag('i')"><i>I</i></button>
+          <button class="fmt-btn" onclick="insertTag('mark')">Mark</button>
+          <button class="fmt-btn" onclick="insertWrap('ul','li')">UL</button>
+          <button class="fmt-btn" onclick="insertWrap('ol','li')">OL</button>
+          <button class="fmt-btn" onclick="insertRaw('<li></li>')">LI</button>
+          <button class="fmt-btn" onclick="insertRaw('<br />')">BR</button>
+          <button class="fmt-btn" onclick="insertTag('p')">P</button>
+          <button class="fmt-btn" onclick="insertTag('blockquote')">Quote</button>
+        </div>
+        <div class="field single">
+          <textarea id="desc-content" placeholder="<p>Your product description here...</p>"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="generateCode()">⚡ Generate Code</button>
+
+  </div>
+
+  <!-- CODE PANEL -->
+  <div class="preview-area">
+    <div class="preview-label">
+      <span>Generated Code</span>
+      <button class="btn btn-copy" onclick="copyCode()">📋 Copy</button>
+    </div>
+    <div class="code-box" id="code-box">
+      <div class="code-placeholder">
+        <div class="big-icon">⚡</div>
+        <div>Fill in the form and click<br><strong>Generate Code</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ Copied to clipboard!</div>
+<!-- Hidden store for the raw generated code — avoids any HTML-encoding issues on copy -->
+<textarea id="raw-code" style="position:absolute;left:-9999px;top:-9999px;opacity:0"></textarea>
+
+<script>
+window.onload = () => {
+  buildTableGrid();
+};
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+
+function previewImg(input, previewId) {
+  const img = document.getElementById(previewId);
+  if (input.value) {
+    img.src = input.value;
+    img.style.display = 'block';
+    img.onerror = () => img.style.display = 'none';
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+let galleryCount = 0;
+function addGalleryRow() {
+  galleryCount++;
+  const id = 'gallery-' + galleryCount;
+  const prevId = 'prev-gallery-' + galleryCount;
+  const rowId = 'grow-' + galleryCount;
+  const div = document.createElement('div');
+  div.className = 'img-input-row';
+  div.id = rowId;
+  div.innerHTML = `
+    <input type="url" id="${id}" placeholder="https://..." oninput="previewImg(this,'${prevId}')">
+    <div class="img-preview-thumb"><img id="${prevId}" src="" alt=""></div>
+    <button class="remove-btn" onclick="removeRow('${rowId}')">×</button>
+  `;
+  document.getElementById('gallery-list').appendChild(div);
+}
+
+let varCount = 0;
+function addVariantRow(name, price) {
+  name = name || ''; price = price || '';
+  varCount++;
+  const rowId = 'vrow-' + varCount;
+  const div = document.createElement('div');
+  div.className = 'variant-row';
+  div.id = rowId;
+  div.innerHTML = `
+    <input type="text" placeholder="Variant name" value="${name}">
+    <input type="text" placeholder="Price" value="${price}">
+    <button class="remove-btn" onclick="removeRow('${rowId}')">×</button>
+  `;
+  document.getElementById('variant-list').appendChild(div);
+}
+
+function removeRow(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function buildTableGrid() {
+  const cols = Math.max(1, Math.min(10, parseInt(document.getElementById('tbl-cols').value) || 2));
+  const rows = Math.max(1, Math.min(20, parseInt(document.getElementById('tbl-rows').value) || 2));
+  let html = '<table><thead><tr>';
+  for (let c = 0; c < cols; c++) {
+    html += `<th><input type="text" placeholder="Header ${c+1}" data-row="0" data-col="${c}"></th>`;
+  }
+  html += '</tr></thead><tbody>';
+  for (let r = 1; r <= rows; r++) {
+    html += '<tr>';
+    for (let c = 0; c < cols; c++) {
+      html += `<td><input type="text" placeholder="Data" data-row="${r}" data-col="${c}"></td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('table-grid').innerHTML = html;
+}
+
+function insertTag(tag) {
+  const ta = document.getElementById('desc-content');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.substring(s, e) || 'text';
+  ta.value = ta.value.substring(0, s) + `<${tag}>${sel}</${tag}>` + ta.value.substring(e);
+  ta.focus();
+}
+function insertWrap(wrap, inner) {
+  const ta = document.getElementById('desc-content');
+  const pos = ta.selectionStart;
+  ta.value = ta.value.substring(0, pos) + `<${wrap}>\n  <${inner}></${inner}>\n</${wrap}>` + ta.value.substring(pos);
+  ta.focus();
+}
+function insertRaw(raw) {
+  const ta = document.getElementById('desc-content');
+  const pos = ta.selectionStart;
+  ta.value = ta.value.substring(0, pos) + raw + ta.value.substring(pos);
+  ta.focus();
+}
+
+function esc(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function generateCode() {
+  const infoStatus = document.getElementById('info-status').checked ? 'on' : 'off';
+  const infoPrice  = document.getElementById('info-price').value.trim();
+  const infoUnit   = document.getElementById('info-unit').value.trim();
+  const infoDisc   = document.getElementById('info-discount').value.trim();
+  const infoWeight = document.getElementById('info-weight').value.trim();
+  const coverUrl   = document.getElementById('img-cover').value.trim();
+
+  const galleryUrls = Array.from(document.querySelectorAll('#gallery-list input[type="url"]'))
+    .map(i => i.value.trim()).filter(Boolean);
+
+  const varStatus = document.getElementById('var-status').checked ? 'on' : 'off';
+  const varLabel  = document.getElementById('var-label').value.trim();
+  const varRows   = Array.from(document.querySelectorAll('#variant-list .variant-row')).map(row => {
+    const inputs = row.querySelectorAll('input');
+    return { name: inputs[0].value.trim(), price: inputs[1].value.trim() };
+  }).filter(r => r.name);
+
+  const descContent = document.getElementById('desc-content').value.trim();
+
+  // INFO TABLE
+  let code = `<table class="field hide" style="border-collapse: collapse; font-family: Roboto, sans-serif; margin: 20px 0px; padding: 0px; text-align: center; width: 100%;">
+  <tbody>
+    <tr>
+      <td colspan="2" style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Info</b></td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Status ( on/off )</b></td>
+      <td class="status" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${infoStatus}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Price</b></td>
+      <td class="price" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(infoPrice)}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Unit Price</b></td>
+      <td class="unit" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(infoUnit)}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Discount ( % )</b></td>
+      <td class="discount" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(infoDisc)}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Weight ( Gram )</b></td>
+      <td class="weight" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(infoWeight)}</td>
+    </tr>
+  </tbody>
+</table><!--more-->`;
+
+  // IMAGE TABLE — exact structure matching the document
+  const thumbUrl = url => url.includes('/s1600/') ? url.replace('/s1600/', '/s320/') : url;
+
+  const coverBlock = coverUrl
+    ? `\n        <div class="separator" style="clear: both; color: #111111; font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 16px;"><div class="separator" style="clear: both; text-align: center;"><a href="${coverUrl}" style="margin-left: 1em; margin-right: 1em;"><img border="0" data-original-height="1200" data-original-width="1600" height="240" src="${thumbUrl(coverUrl)}" width="320" /></a></div>\n        </div>`
+    : '';
+
+  const galleryBlock = galleryUrls.map(url =>
+    `<div class="separator" style="clear: both; color: #111111; font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 16px;"><a href="${url}" style="margin-left: 1em; margin-right: 1em;"><img border="0" data-original-height="1200" data-original-width="1600" height="240" src="${thumbUrl(url)}" width="320" /></a></div><br style="color: #111111; font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif; font-size: 16px;" />`
+  ).join('\n');
+
+  code += `
+<table class="image hide" style="border-collapse: collapse; font-family: Roboto, sans-serif; margin: 20px 0px; padding: 0px; text-align: center; width: 100%;">
+  <tbody>
+    <tr>
+      <td style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Image ( Cover )</b></td>
+    </tr>
+    <tr>
+      <td class="cover" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${coverBlock}
+      </td>
+    </tr>
+    <tr>
+      <td style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Image ( Gallery )</b></td>
+    </tr>
+    <tr>
+      <td class="gallery" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">
+        <div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;">${galleryBlock}</div></div>
+      </td>
+    </tr>
+  </tbody>
+</table>`;
+
+  // VARIANT TABLE
+  const variantRows = varRows.map(r =>
+    `    <tr>\n      <td class="name" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(r.name)}</td><td class="price" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(r.price)}</td>\n    </tr>`
+  ).join('\n');
+
+  code += `
+<table class="variant hide" style="border-collapse: collapse; font-family: Roboto, sans-serif; margin: 20px 0px; padding: 0px; text-align: center; width: 100%;">
+  <tbody>
+    <tr>
+      <td colspan="2" style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Variant</b></td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Status ( on/off )</b></td>
+      <td class="status" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${varStatus}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid rgb(221, 221, 221); color: #f57c00; padding: 15px;"><b>Label</b></td>
+      <td class="label" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(varLabel)}</td>
+    </tr>
+    <tr>
+      <td style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Name</b></td>
+      <td style="background: rgb(245, 124, 0); border: 1px solid rgb(221, 221, 221); color: white; padding: 15px;"><b>Price</b></td>
+    </tr>
+${variantRows}
+  </tbody>
+</table>`;
+
+  // CUSTOM TABLE
+  const cols = parseInt(document.getElementById('tbl-cols').value) || 2;
+  const rows = parseInt(document.getElementById('tbl-rows').value) || 2;
+  const headers = [];
+  for (let c = 0; c < cols; c++) {
+    const el = document.querySelector(`#table-grid input[data-row="0"][data-col="${c}"]`);
+    headers.push(el ? el.value.trim() : '');
+  }
+  const dataRows = [];
+  for (let r = 1; r <= rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const el = document.querySelector(`#table-grid input[data-row="${r}"][data-col="${c}"]`);
+      row.push(el ? el.value.trim() : '');
+    }
+    dataRows.push(row);
+  }
+  const hasTableData = headers.some(h => h) || dataRows.some(r => r.some(c => c));
+  if (hasTableData) {
+    let tbl = `\n<div class="table"><table><thead><tr>`;
+    headers.forEach(h => tbl += `<th>${esc(h)}</th>`);
+    tbl += `</tr></thead><tbody>`;
+    dataRows.forEach(row => {
+      tbl += `<tr>`;
+      row.forEach(cell => tbl += `<td>${esc(cell)}</td>`);
+      tbl += `</tr>`;
+    });
+    tbl += `</tbody></table></div>`;
+    code += tbl;
+  }
+
+  // DESCRIPTION
+  if (descContent) code += '\n' + descContent;
+
+  // Save raw code into hidden textarea (clean, no HTML escaping)
+  document.getElementById('raw-code').value = code;
+
+  // Display with escaping so it shows as text in <pre>
+  const box = document.getElementById('code-box');
+  box.innerHTML = `<pre>${esc(code)}</pre>`;
+  box.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// COPY — reads directly from hidden textarea, zero encoding issues
+function copyCode() {
+  const ta = document.getElementById('raw-code');
+  if (!ta.value) {
+    alert('Nothing to copy yet. Click "Generate Code" first!');
+    return;
+  }
+  // Modern clipboard API
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(ta.value).then(showToast).catch(() => legacyCopy(ta));
+  } else {
+    legacyCopy(ta);
+  }
+}
+
+function legacyCopy(ta) {
+  ta.style.position = 'fixed';
+  ta.style.left = '0';
+  ta.style.top = '0';
+  ta.style.opacity = '1';
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); showToast(); } catch(e) { alert('Copy failed. Please manually select and copy the code.'); }
+  ta.style.position = 'absolute';
+  ta.style.left = '-9999px';
+  ta.style.opacity = '0';
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

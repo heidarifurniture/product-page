@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Product Page Generator</title>
+<title>Product Code Generator</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -16,6 +16,7 @@
     --text: #f0f0f5;
     --muted: #8888a0;
     --success: #22c55e;
+    --blue: #4285f4;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -48,6 +49,22 @@
     background: var(--orange); border-radius: 8px;
     display: flex; align-items: center; justify-content: center; font-size: 14px;
   }
+
+  /* ── SETUP BANNER ── */
+  .setup-banner {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid #f57c0040;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .setup-banner h3 { color: var(--orange); font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .setup-banner p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 12px; }
+  .setup-banner .step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; }
+  .setup-banner .step-num { background: var(--orange); color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+  .setup-banner a { color: var(--orange); text-decoration: underline; }
+
+  .field-group.config-grid { grid-template-columns: 1fr 1fr; }
 
   .layout {
     display: grid;
@@ -137,13 +154,86 @@
   }
   .field textarea { resize: vertical; min-height: 100px; }
 
-  .img-input-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
-  .img-input-row input { flex: 1; }
+  /* ── IMAGE UPLOAD AREA ── */
+  .img-upload-row {
+    display: flex; gap: 10px; margin-bottom: 10px; align-items: center;
+  }
+  .img-upload-row input[type="url"] { flex: 1; }
+
+  .upload-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 9px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .upload-btn:hover { border-color: var(--blue); color: var(--blue); background: rgba(66,133,244,0.08); }
+  .upload-btn.uploading { opacity: 0.6; cursor: wait; }
+  .upload-btn .google-g {
+    width: 14px; height: 14px; background: var(--blue);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 9px; color: white; font-weight: 900;
+  }
+
   .img-preview-thumb {
     width: 42px; height: 42px; border-radius: 8px;
     background: var(--bg); border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;
+    position: relative;
   }
   .img-preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .img-preview-thumb .loading-spinner {
+    display: none; position: absolute; inset: 0;
+    align-items: center; justify-content: center; font-size: 18px;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Drop Zone for bulk upload */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 30px 20px;
+    text-align: center;
+    margin-bottom: 16px;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--blue);
+    background: rgba(66,133,244,0.05);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-zone-icon { font-size: 32px; margin-bottom: 8px; }
+  .drop-zone-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .drop-zone-text strong { color: var(--blue); }
+  .compress-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3);
+    color: var(--success); font-size: 11px; font-weight: 700; padding: 3px 8px;
+    border-radius: 99px; margin-top: 8px;
+  }
+
+  /* Upload queue */
+  .upload-queue { margin-bottom: 12px; }
+  .queue-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .queue-thumb {
+    width: 40px; height: 40px; border-radius: 7px; object-fit: cover;
+    background: var(--bg); flex-shrink: 0;
+  }
+  .queue-info { flex: 1; min-width: 0; }
+  .queue-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .queue-status { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .queue-bar { height: 3px; background: var(--border); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .queue-bar-fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width 0.3s; }
+  .queue-done { color: var(--success); font-size: 18px; flex-shrink: 0; }
+  .queue-error { color: #ef4444; font-size: 18px; flex-shrink: 0; }
 
   .variant-row { display: grid; grid-template-columns: 1fr 140px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
   .variant-row input {
@@ -153,7 +243,6 @@
   }
   .variant-row input:focus { border-color: var(--orange); }
 
-  /* TABLE BUILDER */
   .tbl-controls {
     display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;
   }
@@ -210,6 +299,20 @@
     color: var(--text); font-size: 12px; padding: 6px 12px; border-radius: 7px;
   }
   .btn-copy:hover { border-color: var(--orange); color: var(--orange); }
+  .btn-google {
+    background: var(--blue); color: white;
+    font-size: 13px; font-weight: 700; padding: 12px 20px;
+    border-radius: 10px; width: 100%; justify-content: center;
+    box-shadow: 0 4px 16px rgba(66,133,244,0.3);
+  }
+  .btn-google:hover { background: #3367d6; transform: translateY(-1px); }
+
+  .sign-in-area {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center;
+  }
+  .sign-in-area p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .sign-in-status { font-size: 12px; color: var(--success); font-weight: 600; display: none; margin-bottom: 10px; }
 
   .preview-label {
     font-size: 11px; font-weight: 700; text-transform: uppercase;
@@ -252,69 +355,35 @@
   }
   .variant-header span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
 
-  /* ── TABLET (≤900px) ── */
+  .info-box {
+    background: rgba(66,133,244,0.08); border: 1px solid rgba(66,133,244,0.25);
+    border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #93c5fd;
+    margin-bottom: 16px; line-height: 1.6;
+  }
+  .info-box strong { color: var(--blue); }
+
   @media (max-width: 900px) {
     .layout { grid-template-columns: 1fr; }
     .preview-area { position: static; height: auto; border-top: 1px solid var(--border); }
     .form-area { padding: 20px; }
   }
-
-  /* ── MOBILE (≤600px) ── */
   @media (max-width: 600px) {
     .header { padding: 10px 16px; height: auto; min-height: 56px; flex-wrap: wrap; gap: 4px; }
     .logo { font-size: 15px; }
-    .header > span { font-size: 11px; width: 100%; }
-
     .form-area { padding: 14px; }
     .preview-area { padding: 14px; }
-
     .section { border-radius: 12px; margin-bottom: 14px; }
     .section-header { padding: 13px 14px; }
     .section-title { font-size: 12px; }
     .section-body { padding: 14px; }
-
-    .field input, .field textarea {
-      font-size: 16px;
-      padding: 12px 14px;
-      border-radius: 10px;
-    }
+    .field input, .field textarea { font-size: 16px; padding: 12px 14px; }
     .field label { font-size: 11px; }
-    .field textarea { min-height: 120px; }
-
-    .field-group,
-    .field-group.triple,
-    .field-group.single {
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
+    .field-group, .field-group.triple, .field-group.single { grid-template-columns: 1fr; gap: 12px; }
     .variant-header { display: none; }
-    .variant-row {
-      grid-template-columns: 1fr 100px 36px;
-      gap: 6px;
-    }
-    .variant-row input { font-size: 15px; padding: 10px; }
-
-    .img-input-row { gap: 8px; }
-    .img-input-row input { font-size: 15px; padding: 10px 12px; }
-    .img-preview-thumb { width: 38px; height: 38px; }
-
-    .tbl-controls { gap: 8px; }
-    .tbl-num { width: 56px; font-size: 15px; padding: 10px 8px; }
-    #table-grid input { font-size: 14px; padding: 8px; min-width: 70px; }
-
-    .fmt-btn { padding: 6px 10px; font-size: 12px; }
-
-    .btn { font-size: 13px; padding: 10px 14px; }
+    .variant-row { grid-template-columns: 1fr 100px 36px; gap: 6px; }
     .btn-primary { font-size: 15px; padding: 15px 20px; }
-    .btn-ghost { padding: 10px 14px; }
-
-    .code-box pre { font-size: 10px; padding: 14px; line-height: 1.6; max-height: 50vh; }
-    .btn-copy { font-size: 12px; padding: 8px 12px; }
-
-    .toast { bottom: 16px; right: 16px; left: 16px; text-align: center; font-size: 13px; }
-    .toggle-label { font-size: 12px; }
-    .remove-btn { width: 36px; height: 36px; font-size: 18px; }
+    .code-box pre { font-size: 10px; padding: 14px; max-height: 50vh; }
+    .toast { bottom: 16px; right: 16px; left: 16px; text-align: center; }
   }
 </style>
 </head>
@@ -330,6 +399,15 @@
 
 <div class="layout">
   <div class="form-area">
+
+    <!-- ── GOOGLE SIGN IN ── -->
+    <div class="sign-in-area">
+      <p>Sign in with Google to enable image upload to your Drive</p>
+      <div id="sign-in-status" class="sign-in-status">✅ Signed in to Google Drive</div>
+      <button class="btn btn-google" onclick="signInGoogle()" id="btn-signin">
+        <span style="font-size:16px">G</span> Sign In with Google to Enable Upload
+      </button>
+    </div>
 
     <!-- INFO -->
     <div class="section" id="sec-info">
@@ -356,24 +434,67 @@
       </div>
     </div>
 
-    <!-- IMAGES -->
+    <!-- IMAGES with Upload -->
     <div class="section" id="sec-image">
       <div class="section-header" onclick="toggleSection('sec-image')">
         <div class="section-title"><span class="icon">🖼️</span> Images</div>
         <span class="section-toggle">▾</span>
       </div>
       <div class="section-body">
-        <div class="field" style="margin-bottom:20px">
-          <label>Cover Image URL</label>
-          <div class="img-input-row">
-            <input type="url" id="img-cover" placeholder="https://..." oninput="previewImg(this,'prev-cover')">
-            <div class="img-preview-thumb"><img id="prev-cover" src="" alt=""></div>
+
+        <!-- Compression Settings -->
+        <div class="toggle-row" style="margin-bottom:16px;">
+          <div>
+            <span class="toggle-label">Auto-Compress Images</span>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px;">Reduces file size before uploading — faster product page loads</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="compress-toggle" checked>
+            <div class="toggle-track"></div><div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="field-group" id="compress-options">
+          <div class="field">
+            <label>Max Width (px)</label>
+            <input type="number" id="compress-width" value="1600" placeholder="1600">
+          </div>
+          <div class="field">
+            <label>Quality (1–100)</label>
+            <input type="number" id="compress-quality" value="82" min="1" max="100" placeholder="82">
           </div>
         </div>
+
+        <!-- Bulk Drop Zone -->
+        <div class="drop-zone" id="bulk-drop" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <input type="file" id="bulk-file-input" accept="image/*" multiple onchange="handleFileSelect(this.files)">
+          <div class="drop-zone-icon">📁</div>
+          <div class="drop-zone-text">
+            <strong>Click to browse</strong> or drag & drop images here<br>
+            Supports JPG, PNG, WebP — multiple files at once
+          </div>
+          <div><span class="compress-badge">⚡ Auto-compressed before upload</span></div>
+        </div>
+
+        <!-- Upload Queue -->
+        <div class="upload-queue" id="upload-queue"></div>
+
+        <!-- Cover Image manual URL (also filled automatically) -->
+        <div class="field" style="margin-bottom:16px">
+          <label>Cover Image URL <span style="color:var(--muted);font-weight:400;text-transform:none;">(auto-filled after upload, or paste manually)</span></label>
+          <div class="img-upload-row">
+            <input type="url" id="img-cover" placeholder="https://... or upload above" oninput="previewImg(this,'prev-cover')">
+            <div class="img-preview-thumb">
+              <img id="prev-cover" src="" alt="">
+              <div class="loading-spinner" id="spin-cover">⏳</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gallery list -->
         <div class="field">
-          <label>Gallery Images</label>
+          <label>Gallery Images <span style="color:var(--muted);font-weight:400;text-transform:none;">(auto-added after bulk upload)</span></label>
           <div id="gallery-list"></div>
-          <button class="btn btn-ghost" onclick="addGalleryRow()" style="margin-top:8px">+ Add Gallery Image</button>
+          <button class="btn btn-ghost" onclick="addGalleryRow()" style="margin-top:8px">+ Add Gallery Image Manually</button>
         </div>
       </div>
     </div>
@@ -411,7 +532,7 @@
         <span class="section-toggle">▾</span>
       </div>
       <div class="section-body">
-        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Build a custom HTML table. Set columns and rows, fill in your headers and data — it will be included in the generated code automatically.</p>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Build a custom HTML table. Set columns and rows, fill in your headers and data.</p>
         <div class="tbl-controls">
           <label>Columns</label>
           <input type="number" class="tbl-num" id="tbl-cols" value="2" min="1" max="10">
@@ -430,7 +551,7 @@
         <span class="section-toggle">▾</span>
       </div>
       <div class="section-body">
-        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Write your product description. You can use HTML tags like &lt;b&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;br&gt;, &lt;p&gt;, etc.</p>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Write your product description using HTML tags.</p>
         <div class="desc-toolbar">
           <button class="fmt-btn" onclick="insertTag('b')"><b>B</b></button>
           <button class="fmt-btn" onclick="insertTag('i')"><i>I</i></button>
@@ -468,11 +589,255 @@
 </div>
 
 <div class="toast" id="toast">✅ Copied to clipboard!</div>
-<!-- Hidden store for the raw generated code — avoids any HTML-encoding issues on copy -->
 <textarea id="raw-code" style="position:absolute;left:-9999px;top:-9999px;opacity:0"></textarea>
 
+<!-- Google API scripts -->
+<script src="https://apis.google.com/js/api.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+
 <script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG — Hardcoded credentials
+// ═══════════════════════════════════════════════════════════
+const GOOGLE_CLIENT_ID = '502654293198-6h4ot3uli166fur94grd2nfukrn0ru8l.apps.googleusercontent.com';
+const GOOGLE_API_KEY   = 'AIzaSyBU_uNn9Kk779a-CMENeiqdNpOK3K3ES10';
+const UPLOAD_FOLDER    = 'Product Images';
+
+let ACCESS_TOKEN = null;
+let uploadFolderCache = {};
+
+function saveConfig() {} // no longer needed
+function loadConfig()  {} // no longer needed
+
+// ═══════════════════════════════════════════════════════════
+//  GOOGLE SIGN IN
+// ═══════════════════════════════════════════════════════════
+function signInGoogle() {
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    callback: (resp) => {
+      if (resp.error) { alert('Sign-in failed: ' + resp.error); return; }
+      ACCESS_TOKEN = resp.access_token;
+      document.getElementById('sign-in-status').style.display = 'block';
+      document.getElementById('btn-signin').textContent = '✅ Signed In — Ready to Upload';
+      document.getElementById('btn-signin').style.background = '#16a34a';
+      showToastMsg('✅ Signed in! You can now upload images.');
+    }
+  });
+  client.requestAccessToken();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  IMAGE COMPRESSION
+// ═══════════════════════════════════════════════════════════
+function compressImage(file) {
+  return new Promise((resolve) => {
+    const compress = document.getElementById('compress-toggle').checked;
+    if (!compress) { resolve(file); return; }
+
+    const maxW    = parseInt(document.getElementById('compress-width').value)   || 1600;
+    const quality = (parseInt(document.getElementById('compress-quality').value) || 82) / 100;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        // Calculate new dimensions keeping aspect ratio
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        canvas.toBlob((blob) => {
+          const compressed = new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+          resolve(compressed);
+        }, 'image/jpeg', quality);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GOOGLE DRIVE — Find or create folder
+// ═══════════════════════════════════════════════════════════
+async function getOrCreateFolder(folderName) {
+  if (uploadFolderCache[folderName]) return uploadFolderCache[folderName];
+
+  // Search for existing folder
+  const searchRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=name='${encodeURIComponent(folderName)}' and mimeType='application/vnd.google-apps.folder' and trashed=false&fields=files(id,name)`,
+    { headers: { Authorization: 'Bearer ' + ACCESS_TOKEN } }
+  );
+  const searchData = await searchRes.json();
+  if (searchData.files && searchData.files.length > 0) {
+    const id = searchData.files[0].id;
+    uploadFolderCache[folderName] = id;
+    return id;
+  }
+
+  // Create new folder
+  const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + ACCESS_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' })
+  });
+  const createData = await createRes.json();
+  uploadFolderCache[folderName] = createData.id;
+  return createData.id;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GOOGLE DRIVE — Upload file and make it public
+// ═══════════════════════════════════════════════════════════
+async function uploadToDrive(file, folderId) {
+  // 1. Upload file
+  const metadata = { name: file.name, parents: [folderId] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  form.append('file', file);
+
+  const uploadRes = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+    { method: 'POST', headers: { Authorization: 'Bearer ' + ACCESS_TOKEN }, body: form }
+  );
+  const uploadData = await uploadRes.json();
+  const fileId = uploadData.id;
+
+  // 2. Make it publicly viewable
+  await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/permissions`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + ACCESS_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'reader', type: 'anyone' })
+  });
+
+  // 3. Return a direct image URL (works for displaying in HTML)
+  // This is the standard shareable URL format for Google Drive images
+  return `https://lh3.googleusercontent.com/d/${fileId}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DRAG & DROP handlers
+// ═══════════════════════════════════════════════════════════
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('bulk-drop').classList.add('dragover');
+}
+function onDragLeave(e) {
+  document.getElementById('bulk-drop').classList.remove('dragover');
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('bulk-drop').classList.remove('dragover');
+  handleFileSelect(e.dataTransfer.files);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HANDLE SELECTED FILES — compress → upload → fill form
+// ═══════════════════════════════════════════════════════════
+async function handleFileSelect(files) {
+  if (!files || files.length === 0) return;
+
+  if (!ACCESS_TOKEN) {
+    alert('Please sign in to Google Drive first! Click the "Sign In with Google" button in the Google Drive Config section.');
+    return;
+  }
+
+  const folderName = UPLOAD_FOLDER;
+
+  // Get/create the upload folder
+  let folderId;
+  try {
+    folderId = await getOrCreateFolder(folderName);
+  } catch(e) {
+    alert('Could not access Google Drive. Check your API Key and make sure you are signed in.\nError: ' + e.message);
+    return;
+  }
+
+  const queue = document.getElementById('upload-queue');
+  const uploadedUrls = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (!file.type.startsWith('image/')) continue;
+
+    // Create queue item UI
+    const itemId = 'qi-' + Date.now() + '-' + i;
+    const item = document.createElement('div');
+    item.className = 'queue-item';
+    item.id = itemId;
+
+    // Show local preview while uploading
+    const localUrl = URL.createObjectURL(file);
+    item.innerHTML = `
+      <img class="queue-thumb" src="${localUrl}" alt="">
+      <div class="queue-info">
+        <div class="queue-name">${file.name}</div>
+        <div class="queue-status" id="qs-${itemId}">Compressing...</div>
+        <div class="queue-bar"><div class="queue-bar-fill" id="qb-${itemId}" style="width:10%"></div></div>
+      </div>
+      <div id="qicon-${itemId}" style="font-size:18px;flex-shrink:0;">⏳</div>
+    `;
+    queue.appendChild(item);
+
+    try {
+      // Step 1: Compress
+      document.getElementById(`qs-${itemId}`).textContent = 'Compressing image...';
+      document.getElementById(`qb-${itemId}`).style.width = '30%';
+      const compressed = await compressImage(file);
+      const savedPct = Math.round((1 - compressed.size / file.size) * 100);
+
+      // Step 2: Upload
+      document.getElementById(`qs-${itemId}`).textContent = `Uploading to Google Drive...`;
+      document.getElementById(`qb-${itemId}`).style.width = '60%';
+      const url = await uploadToDrive(compressed, folderId);
+
+      // Step 3: Done
+      document.getElementById(`qb-${itemId}`).style.width = '100%';
+      document.getElementById(`qb-${itemId}`).style.background = 'var(--success)';
+      document.getElementById(`qs-${itemId}`).textContent = `✅ Done! Saved ${savedPct}% size`;
+      document.getElementById(`qicon-${itemId}`).textContent = '✅';
+
+      uploadedUrls.push(url);
+
+    } catch(e) {
+      document.getElementById(`qb-${itemId}`).style.background = '#ef4444';
+      document.getElementById(`qs-${itemId}`).textContent = 'Upload failed: ' + e.message;
+      document.getElementById(`qicon-${itemId}`).textContent = '❌';
+    }
+  }
+
+  // Fill the form with uploaded URLs
+  if (uploadedUrls.length > 0) {
+    // First image → cover
+    const coverInput = document.getElementById('img-cover');
+    if (!coverInput.value) {
+      coverInput.value = uploadedUrls[0];
+      previewImg(coverInput, 'prev-cover');
+      // Remaining → gallery
+      for (let j = 1; j < uploadedUrls.length; j++) {
+        addGalleryRow(uploadedUrls[j]);
+      }
+    } else {
+      // Cover already filled → all go to gallery
+      for (const url of uploadedUrls) {
+        addGalleryRow(url);
+      }
+    }
+    showToastMsg(`✅ ${uploadedUrls.length} image(s) uploaded & linked!`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UI HELPERS (unchanged from original + small additions)
+// ═══════════════════════════════════════════════════════════
 window.onload = () => {
+  loadConfig();
   buildTableGrid();
 };
 
@@ -492,13 +857,13 @@ function previewImg(input, previewId) {
 }
 
 let galleryCount = 0;
-function addGalleryRow() {
+function addGalleryRow(prefillUrl) {
   galleryCount++;
-  const id = 'gallery-' + galleryCount;
+  const id    = 'gallery-' + galleryCount;
   const prevId = 'prev-gallery-' + galleryCount;
-  const rowId = 'grow-' + galleryCount;
-  const div = document.createElement('div');
-  div.className = 'img-input-row';
+  const rowId  = 'grow-' + galleryCount;
+  const div    = document.createElement('div');
+  div.className = 'img-upload-row';
   div.id = rowId;
   div.innerHTML = `
     <input type="url" id="${id}" placeholder="https://..." oninput="previewImg(this,'${prevId}')">
@@ -506,6 +871,11 @@ function addGalleryRow() {
     <button class="remove-btn" onclick="removeRow('${rowId}')">×</button>
   `;
   document.getElementById('gallery-list').appendChild(div);
+  if (prefillUrl) {
+    const inp = document.getElementById(id);
+    inp.value = prefillUrl;
+    previewImg(inp, prevId);
+  }
 }
 
 let varCount = 0;
@@ -533,15 +903,11 @@ function buildTableGrid() {
   const cols = Math.max(1, Math.min(10, parseInt(document.getElementById('tbl-cols').value) || 2));
   const rows = Math.max(1, Math.min(20, parseInt(document.getElementById('tbl-rows').value) || 2));
   let html = '<table><thead><tr>';
-  for (let c = 0; c < cols; c++) {
-    html += `<th><input type="text" placeholder="Header ${c+1}" data-row="0" data-col="${c}"></th>`;
-  }
+  for (let c = 0; c < cols; c++) html += `<th><input type="text" placeholder="Header ${c+1}" data-row="0" data-col="${c}"></th>`;
   html += '</tr></thead><tbody>';
   for (let r = 1; r <= rows; r++) {
     html += '<tr>';
-    for (let c = 0; c < cols; c++) {
-      html += `<td><input type="text" placeholder="Data" data-row="${r}" data-col="${c}"></td>`;
-    }
+    for (let c = 0; c < cols; c++) html += `<td><input type="text" placeholder="Data" data-row="${r}" data-col="${c}"></td>`;
     html += '</tr>';
   }
   html += '</tbody></table>';
@@ -572,6 +938,9 @@ function esc(str) {
   return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+// ═══════════════════════════════════════════════════════════
+//  GENERATE CODE (same output logic as original)
+// ═══════════════════════════════════════════════════════════
 function generateCode() {
   const infoStatus = document.getElementById('info-status').checked ? 'on' : 'off';
   const infoPrice  = document.getElementById('info-price').value.trim();
@@ -592,7 +961,6 @@ function generateCode() {
 
   const descContent = document.getElementById('desc-content').value.trim();
 
-  // INFO TABLE
   let code = `<table class="field hide" style="border-collapse: collapse; font-family: Roboto, sans-serif; margin: 20px 0px; padding: 0px; text-align: center; width: 100%;">
   <tbody>
     <tr>
@@ -621,7 +989,6 @@ function generateCode() {
   </tbody>
 </table><!--more-->`;
 
-  // IMAGE TABLE — exact structure matching the document
   const thumbUrl = url => url.includes('/s1600/') ? url.replace('/s1600/', '/s320/') : url;
 
   const coverBlock = coverUrl
@@ -653,7 +1020,6 @@ function generateCode() {
   </tbody>
 </table>`;
 
-  // VARIANT TABLE
   const variantRows = varRows.map(r =>
     `    <tr>\n      <td class="name" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(r.name)}</td><td class="price" style="border: 1px solid rgb(221, 221, 221); padding: 15px;">${esc(r.price)}</td>\n    </tr>`
   ).join('\n');
@@ -680,7 +1046,6 @@ ${variantRows}
   </tbody>
 </table>`;
 
-  // CUSTOM TABLE
   const cols = parseInt(document.getElementById('tbl-cols').value) || 2;
   const rows = parseInt(document.getElementById('tbl-rows').value) || 2;
   const headers = [];
@@ -711,49 +1076,35 @@ ${variantRows}
     code += tbl;
   }
 
-  // DESCRIPTION
   if (descContent) code += '\n' + descContent;
 
-  // Save raw code into hidden textarea (clean, no HTML escaping)
   document.getElementById('raw-code').value = code;
-
-  // Display with escaping so it shows as text in <pre>
   const box = document.getElementById('code-box');
   box.innerHTML = `<pre>${esc(code)}</pre>`;
   box.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// COPY — reads directly from hidden textarea, zero encoding issues
 function copyCode() {
   const ta = document.getElementById('raw-code');
-  if (!ta.value) {
-    alert('Nothing to copy yet. Click "Generate Code" first!');
-    return;
-  }
-  // Modern clipboard API
+  if (!ta.value) { alert('Nothing to copy yet. Click "Generate Code" first!'); return; }
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(ta.value).then(showToast).catch(() => legacyCopy(ta));
+    navigator.clipboard.writeText(ta.value).then(() => showToastMsg('✅ Copied to clipboard!')).catch(() => legacyCopy(ta));
   } else {
     legacyCopy(ta);
   }
 }
 
 function legacyCopy(ta) {
-  ta.style.position = 'fixed';
-  ta.style.left = '0';
-  ta.style.top = '0';
-  ta.style.opacity = '1';
-  ta.focus();
-  ta.select();
-  ta.setSelectionRange(0, 99999);
-  try { document.execCommand('copy'); showToast(); } catch(e) { alert('Copy failed. Please manually select and copy the code.'); }
-  ta.style.position = 'absolute';
-  ta.style.left = '-9999px';
-  ta.style.opacity = '0';
+  ta.style.position = 'fixed'; ta.style.left = '0'; ta.style.top = '0'; ta.style.opacity = '1';
+  ta.focus(); ta.select(); ta.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); showToastMsg('✅ Copied to clipboard!'); }
+  catch(e) { alert('Copy failed. Please manually select and copy the code.'); }
+  ta.style.position = 'absolute'; ta.style.left = '-9999px'; ta.style.opacity = '0';
 }
 
-function showToast() {
+function showToastMsg(msg) {
   const t = document.getElementById('toast');
+  t.textContent = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2500);
 }
